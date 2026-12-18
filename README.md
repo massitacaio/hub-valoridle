@@ -39,7 +39,9 @@ O app procura a release mais nova deste repositório ao abrir e a cada 3 horas. 
 Para publicar uma atualização:
 
 1. Altere os arquivos em `app/hub/` e aumente o número em `app/hub/version.json` (ex.: `1.0.1`).
-2. Crie uma release com a tag `v1.0.1` e anexe esses 4 arquivos (e, se quiser, o zip completo).
+2. Envie uma tag com o mesmo número: `git tag v1.0.1 && git push origin v1.0.1`.
+
+O GitHub Actions (`.github/workflows/release.yml`) monta o app para Windows e cria a release sozinho. Em até 3 horas, todo mundo que usa o hub recebe a versão nova.
 
 ## Estrutura
 
@@ -56,4 +58,4 @@ app/
 seticon.mjs        # coloca o ícone e o nome no executável
 ```
 
-O app é feito com [Electron](https://www.electronjs.org/). Para gerar o pacote: extraia o Electron para Windows x64, apague `resources/default_app.asar`, copie a pasta `app/` para `resources/app`, renomeie `electron.exe` para `Hub ValorIdle.exe` e rode `node seticon.mjs "Hub ValorIdle.exe" app/icone.ico` (precisa de `npm i resedit pe-library`).
+O app é feito com [Electron](https://www.electronjs.org/). O workflow de release monta o pacote automaticamente; para montar à mão: extraia o Electron para Windows x64, apague `resources/default_app.asar`, copie a pasta `app/` para `resources/app`, renomeie `electron.exe` para `Hub ValorIdle.exe` e rode `node seticon.mjs "Hub ValorIdle.exe" app/icone.ico` (precisa de `npm i resedit pe-library`).
