@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Hub ValorIdle</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0f16; color: #ddd; font: 13px "Segoe UI", system-ui, sans-serif; user-select: none; }
+  body { display: flex; flex-direction: column; }
+  #top { display: flex; gap: 5px; align-items: center; padding: 4px 8px; background: #141a24; border-bottom: 1px solid #263042; flex-wrap: wrap; }
+  #top b { color: #f5b942; }
+  #ver { opacity: .45; font-size: 11px; margin-right: 8px; }
+  #upd { display: none; align-items: center; gap: 8px; background: #1f6f3a; color: #fff; padding: 2px 4px 2px 10px; border-radius: 4px; }
+  #upd.show { display: flex; }
+  #upd button { background: #fff; color: #1f6f3a; border: 0; font-weight: 600; }
+  #top .grow { flex: 1; }
+  #top .sep { width: 1px; height: 18px; background: #2c3850; margin: 0 3px; }
+  button { background: #222b3b; color: #ddd; border: 1px solid #344158; border-radius: 4px; padding: 3px 9px; cursor: pointer; font: inherit; white-space: nowrap; }
+  button:hover { background: #2d3950; }
+  button.on { background: #3f5bd6; border-color: #5a73e6; color: #fff; }
+  input { background: #0b0f16; color: #eee; border: 1px solid #344158; border-radius: 4px; padding: 3px 6px; font: inherit; user-select: text; }
+
+  #grid { flex: 1; display: grid; padding: 3px; min-height: 0; position: relative; }
+  .panel { display: flex; flex-direction: column; border: 1px solid #263042; border-radius: 5px; overflow: hidden; min-width: 0; min-height: 0; background: #000; position: relative; }
+  .panel.focus { border-color: #f5b942; }
+  .panel.off { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .panel.eco webview { filter: saturate(.6); }
+  .panel.target { outline: 3px solid #5a73e6; outline-offset: -3px; }
+
+  .bar { display: flex; gap: 3px; align-items: center; padding: 2px 4px; background: #141a24; }
+  .bar .grip { cursor: grab; padding: 0 5px; opacity: .7; font-size: 15px; }
+  .bar .name { width: 105px; font-weight: 600; }
+  .bar .sp { flex: 1; }
+  .bar .zoom { width: 40px; text-align: center; opacity: .7; }
+  .bar button { padding: 1px 7px; }
+  .bar .star { display: none; }
+  #grid.foco .bar .star { display: inline-block; }
+  webview { flex: 1; width: 100%; }
+
+  /* Modo compacto: barra de cada conta aparece ao passar o mouse no topo do painel */
+  .hot { display: none; }
+  body.compact .hot { display: block; position: absolute; top: 0; left: 0; right: 0; height: 8px; z-index: 6; }
+  body.compact .bar { position: absolute; top: 0; left: 0; right: 0; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .12s; box-shadow: 0 2px 8px #000a; }
+  body.compact .panel.peek .bar { opacity: 1; pointer-events: auto; }
+  body.compact .panel.peek .hot { pointer-events: none; }
+
+  .gutter { background: transparent; z-index: 4; }
+  .gutter.v { cursor: col-resize; }
+  .gutter.h { cursor: row-resize; }
+  .gutter:hover, .gutter.active { background: #3f5bd6; border-radius: 2px; }
+
+  #shield { position: fixed; inset: 0; z-index: 50; display: none; }
+  #shield.show { display: block; }
+
+  #cfg { display: none; gap: 6px; align-items: center; }
+  #cfg.show { display: flex; }
+  #cfg input { width: 300px; }
+  #help { display: none; position: fixed; right: 10px; top: 40px; z-index: 60; background: #141a24; border: 1px solid #344158; border-radius: 6px; padding: 10px 14px; line-height: 1.6; box-shadow: 0 6px 20px #000c; }
+  #help.show { display: block; }
+  kbd { background: #222b3b; border: 1px solid #344158; border-radius: 3px; padding: 0 5px; }
+</style>
+</head>
+<body>
+  <div id="top">
+    <b>Hub ValorIdle</b><span id="ver"></span>
+    <button data-layout="g2x2">2×2</button>
+    <button data-layout="foco" title="Uma conta grande e três pequenas">1 + 3</button>
+    <button data-layout="g1x4">Lado a lado</button>
+    <button data-layout="g4x1">Empilhado</button>
+    <span class="sep"></span>
+    <button id="tAuto" title="Ajusta o zoom do jogo ao tamanho de cada painel">Zoom auto</button>
+    <button id="tCompact" title="Esconde as barras das contas (aparecem ao passar o mouse no topo)">Compacto</button>
+    <button id="tAudio" title="Só a conta em foco toca som">Som só no foco</button>
+    <button id="tReset" title="Deixa todos os painéis do mesmo tamanho">Igualar tamanhos</button>
+    <button id="reloadAll" title="Recarregar todas (Ctrl+F5)">↻ Todas</button>
+    <span class="grow"></span>
+    <span id="upd"><span id="updText"></span><button id="updBtn">Reiniciar agora</button></span>
+    <span id="cfg"><input id="link"><button id="saveLink">Salvar link</button></span>
+    <button id="toggleCfg" title="Trocar o link do jogo">⚙</button>
+    <button id="toggleHelp" title="Atalhos">?</button>
+  </div>
+  <div id="help">
+    <b>Atalhos</b><br>
+    <kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>4</kbd> ampliar a conta 1 a 4<br>
+    <kbd>Ctrl</kbd>+<kbd>0</kbd> voltar a ver todas<br>
+    <kbd>F5</kbd> recarregar a conta em foco<br>
+    <kbd>Ctrl</kbd>+<kbd>F5</kbd> recarregar todas<br>
+    Arraste <b>⠿</b> sobre outro painel para trocar de lugar<br>
+    Arraste as bordas entre os painéis para redimensionar<br>
+    No layout 1 + 3, <b>★</b> põe a conta no painel grande<br>
+    <b>🌙</b> modo economia: a conta usa menos CPU (roda mais devagar)
+  </div>
+  <div id="grid"></div>
+  <div id="shield"></div>
+
+<script>
+const HUB = Object.assign({ onShortcut() {}, onGuestFocus() {}, setEconomy: async () => false, version: async () => '', updateStatus: async () => null, onUpdateReady() {}, restart() {} }, window.hub || {});
+const N = 4;
+const GUT = 6;                 // largura das bordas arrastáveis
+const BASE_W = 1280, BASE_H = 720; // tamanho de referência para o zoom automático
+const KEY = 'hubValorIdle2';
+const DEFAULT_URL = 'https://valoridle.com.br';
+
+const LAYOUTS = {
+  g2x2: { cols: 2, rows: 2, cells: [[0,0,1,1],[1,0,1,1],[0,1,1,1],[1,1,1,1]],
+          v: [{ k: 0, r0: 0, r1: 2 }], h: [{ k: 0, c0: 0, c1: 2 }] },
+  foco: { cols: 2, rows: 3, cells: [[0,0,1,3],[1,0,1,1],[1,1,1,1],[1,2,1,1]],
+          v: [{ k: 0, r0: 0, r1: 3 }], h: [{ k: 0, c0: 1, c1: 2 }, { k: 1, c0: 1, c1: 2 }] },
+  g1x4: { cols: 4, rows: 1, cells: [[0,0,1,1],[1,0,1,1],[2,0,1,1],[3,0,1,1]],
+          v: [{ k: 0, r0: 0, r1: 1 }, { k: 1, r0: 0, r1: 1 }, { k: 2, r0: 0, r1: 1 }], h: [] },
+  g4x1: { cols: 1, rows: 4, cells: [[0,0,1,1],[0,1,1,1],[0,2,1,1],[0,3,1,1]],
+          v: [], h: [{ k: 0, c0: 0, c1: 1 }, { k: 1, c0: 0, c1: 1 }, { k: 2, c0: 0, c1: 1 }] }
+};
+const defaultSizes = () => ({
+  g2x2: { cols: [1, 1], rows: [1, 1] },
+  foco: { cols: [3, 1], rows: [1, 1, 1] },
+  g1x4: { cols: [1, 1, 1, 1], rows: [1] },
+  g4x1: { cols: [1], rows: [1, 1, 1, 1] }
+});
+
+// ---------- estado salvo ----------
+const old = (() => { try { return JSON.parse(localStorage.getItem('hubValorIdle')) || {}; } catch { return {}; } })();
+const state = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
+state.url ??= old.url || DEFAULT_URL;
+state.layout = LAYOUTS[state.layout] ? state.layout : (LAYOUTS[old.layout] ? old.layout : 'g2x2');
+state.order ??= [0, 1, 2, 3];          // order[slot] = número da conta
+state.sizes ??= defaultSizes();
+state.autoZoom ??= true;
+state.compact ??= false;
+state.soloAudio ??= true;
+state.solo ??= null;                   // conta ampliada (ou null)
+state.focus ??= 0;
+state.panels ??= Array.from({ length: N }, (_, i) => ({
+  name: (old.panels && old.panels[i] && old.panels[i].name) || 'Conta ' + (i + 1),
+  zoom: (old.panels && old.panels[i] && old.panels[i].zoom) || 0.8,
+  zoomMul: 1, muted: false, eco: false
+}));
+let saveT;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }, 200); };
+const normalize = u => { u = (u || '').trim(); return !u ? '' : /^https?:\/\//i.test(u) ? u : 'https://' + u; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// ---------- painéis ----------
+const grid = document.getElementById('grid');
+const shield = document.getElementById('shield');
+const P = []; // { el, wv, ready, wcId, zoomEl, muteBtn, ecoBtn }
+
+state.panels.forEach((p, i) => {
+  const el = document.createElement('div');
+  el.className = 'panel';
+  el.innerHTML = `
+    <div class="hot"></div>
+    <div class="bar">
+      <span class="grip" title="Arraste para trocar de lugar">⠿</span>
+      <input class="name">
+      <span class="sp"></span>
+      <button class="star" title="Colocar no painel grande">★</button>
+      <button class="home" title="Voltar para o jogo">⌂</button>
+      <button class="reload" title="Recarregar (F5)">↻</button>
+      <button class="zout" title="Diminuir zoom">−</button>
+      <span class="zoom"></span>
+      <button class="zin" title="Aumentar zoom">+</button>
+      <button class="mute" title="Som desta conta">🔊</button>
+      <button class="eco" title="Modo economia: usa menos CPU, mas o jogo roda mais devagar">🌙</button>
+      <button class="max" title="Ampliar esta conta (Ctrl+${i + 1})">⛶</button>
+    </div>`;
+  const wv = document.createElement('webview');
+  wv.setAttribute('partition', 'persist:conta' + (i + 1)); // sessão própria: logins não se misturam
+  wv.setAttribute('allowpopups', '');
+  wv.setAttribute('webpreferences', 'backgroundThrottling=no, spellcheck=no');
+  wv.src = normalize(state.url);
+  el.appendChild(wv);
+  grid.appendChild(el);
+
+  const $ = s => el.querySelector(s);
+  const o = { el, wv, ready: false, wcId: null, zoomEl: $('.zoom'), muteBtn: $('.mute'), ecoBtn: $('.eco'), w: 0, h: 0 };
+  P.push(o);
+
+  const nameEl = $('.name');
+  nameEl.value = p.name;
+  nameEl.onchange = () => { p.name = nameEl.value; save(); };
+
+  $('.zin').onclick = () => bumpZoom(i, +1);
+  $('.zout').onclick = () => bumpZoom(i, -1);
+  $('.home').onclick = () => o.ready && wv.loadURL(normalize(state.url));
+  $('.reload').onclick = () => o.ready && wv.reload();
+  o.muteBtn.onclick = () => { p.muted = !p.muted; save(); applyAudio(); };
+  o.ecoBtn.onclick = () => { p.eco = !p.eco; save(); applyEco(i); };
+  $('.max').onclick = () => setSolo(state.solo === i ? null : i);
+  $('.star').onclick = () => swapSlots(state.order.indexOf(i), 0);
+  $('.grip').onmousedown = e => startSwapDrag(e, i);
+
+  el.addEventListener('mousedown', () => setFocus(i));
+  wv.addEventListener('focus', () => setFocus(i));
+
+  // modo compacto
+  $('.hot').onmouseenter = () => el.classList.add('peek');
+  $('.bar').onmouseleave = () => el.classList.remove('peek');
+
+  wv.addEventListener('dom-ready', () => {
+    o.ready = true;
+    o.wcId = wv.getWebContentsId();
+    applyZoom(i);
+    applyAudio();
+    if (p.eco) applyEco(i);
+  });
+
+  new ResizeObserver(([en]) => {
+    o.w = en.contentRect.width; o.h = en.contentRect.height;
+    if (state.autoZoom) applyZoom(i);
+  }).observe(wv);
+});
+
+// ---------- zoom ----------
+function effectiveZoom(i) {
+  const p = state.panels[i], o = P[i];
+  if (!state.autoZoom) return p.zoom;
+  if (!o.w || !o.h) return p.zoom;
+  return clamp(Math.min(o.w / BASE_W, o.h / BASE_H) * p.zoomMul, 0.25, 2);
+}
+function applyZoom(i) {
+  const z = effectiveZoom(i), o = P[i];
+  o.zoomEl.textContent = Math.round(z * 100) + '%';
+  if (o.ready) { try { o.wv.setZoomFactor(z); } catch {} }
+}
+function bumpZoom(i, dir) {
+  const p = state.panels[i];
+  if (state.autoZoom) p.zoomMul = clamp(+(p.zoomMul + dir * 0.1).toFixed(2), 0.4, 2.5);
+  else p.zoom = clamp(+(p.zoom + dir * 0.1).toFixed(2), 0.25, 2);
+  save(); applyZoom(i);
+}
+
+// ---------- som ----------
+function applyAudio() {
+  P.forEach((o, i) => {
+    const p = state.panels[i];
+    const muted = p.muted || (state.soloAudio && i !== state.focus);
+    o.muteBtn.textContent = p.muted ? '🔇' : '🔊';
+    o.muteBtn.classList.toggle('on', p.muted);
+    if (o.ready) { try { o.wv.setAudioMuted(muted); } catch {} }
+  });
+}
+
+// ---------- economia ----------
+async function applyEco(i) {
+  const p = state.panels[i], o = P[i];
+  o.ecoBtn.classList.toggle('on', p.eco);
+  o.el.classList.toggle('eco', p.eco);
+  if (o.ready && o.wcId != null) await HUB.setEconomy(o.wcId, p.eco);
+}
+
+// ---------- foco ----------
+function setFocus(i) {
+  if (state.focus === i) return;
+  state.focus = i; save();
+  P.forEach((o, k) => o.el.classList.toggle('focus', k === i));
+  applyAudio();
+}
+HUB.onGuestFocus(id => {
+  const i = P.findIndex(o => o.wcId === id);
+  if (i >= 0) setFocus(i);
+});
+
+// ---------- layout ----------
+const gutters = [];
+function track(list) {
+  return list.map((f, k) => (k ? GUT + 'px ' : '') + f + 'fr').join(' ');
+}
+function render() {
+  const solo = state.solo;
+  grid.className = solo != null ? 'solo' : state.layout;
+  document.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('on', solo == null && b.dataset.layout === state.layout));
+  gutters.splice(0).forEach(g => g.remove());
+
+  if (solo != null) {
+    grid.style.gridTemplateColumns = '1fr';
+    grid.style.gridTemplateRows = '1fr';
+    P.forEach((o, i) => {
+      o.el.classList.toggle('off', i !== solo);
+      o.el.style.gridColumn = o.el.style.gridRow = i === solo ? '1 / 2' : '';
+      o.el.querySelector('.max').classList.toggle('on', i === solo);
+    });
+    return;
+  }
+
+  const L = LAYOUTS[state.layout], S = state.sizes[state.layout];
+  grid.style.gridTemplateColumns = track(S.cols);
+  grid.style.gridTemplateRows = track(S.rows);
+  state.order.forEach((acc, slot) => {
+    const [c, r, cs, rs] = L.cells[slot], el = P[acc].el;
+    el.classList.remove('off');
+    el.querySelector('.max').classList.remove('on');
+    el.style.gridColumn = `${2 * c + 1} / span ${2 * cs - 1}`;
+    el.style.gridRow = `${2 * r + 1} / span ${2 * rs - 1}`;
+  });
+  L.v.forEach(g => addGutter('v', g.k, `${2 * g.k + 2}`, `${2 * g.r0 + 1} / ${2 * g.r1}`));
+  L.h.forEach(g => addGutter('h', g.k, `${2 * g.c0 + 1} / ${2 * g.c1}`, `${2 * g.k + 2}`));
+}
+function addGutter(dir, k, col, row) {
+  const g = document.createElement('div');
+  g.className = 'gutter ' + dir;
+  g.style.gridColumn = col; g.style.gridRow = row;
+  g.onmousedown = e => startResize(e, dir, k, g);
+  g.ondblclick = () => resetSizes();
+  grid.appendChild(g);
+  gutters.push(g);
+}
+
+// arrastar bordas
+function startResize(e, dir, k, g) {
+  e.preventDefault();
+  const S = state.sizes[state.layout];
+  const list = dir === 'v' ? S.cols : S.rows;
+  const rect = grid.getBoundingClientRect();
+  const total = (dir === 'v' ? rect.width : rect.height) - 6 - GUT * (list.length - 1);
+  const sum = list.reduce((a, b) => a + b, 0);
+  const pxPerFr = total / sum;
+  const a0 = list[k], b0 = list[k + 1], start = dir === 'v' ? e.clientX : e.clientY;
+  const minFr = 160 / pxPerFr;
+  g.classList.add('active');
+  shield.style.cursor = dir === 'v' ? 'col-resize' : 'row-resize';
+  shield.classList.add('show');
+  const move = ev => {
+    const d = ((dir === 'v' ? ev.clientX : ev.clientY) - start) / pxPerFr;
+    const a = clamp(a0 + d, minFr, a0 + b0 - minFr);
+    list[k] = +a.toFixed(4); list[k + 1] = +(a0 + b0 - a).toFixed(4);
+    if (dir === 'v') grid.style.gridTemplateColumns = track(list);
+    else grid.style.gridTemplateRows = track(list);
+  };
+  const up = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    shield.classList.remove('show'); g.classList.remove('active');
+    save();
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+}
+function resetSizes() {
+  state.sizes[state.layout] = defaultSizes()[state.layout];
+  save(); render();
+}
+
+// arrastar painel para trocar de lugar
+function swapSlots(a, b) {
+  if (a === b || a < 0 || b < 0) return;
+  [state.order[a], state.order[b]] = [state.order[b], state.order[a]];
+  save(); render();
+}
+function startSwapDrag(e, acc) {
+  if (state.solo != null) return;
+  e.preventDefault();
+  shield.style.cursor = 'grabbing';
+  shield.classList.add('show');
+  let target = -1;
+  const move = ev => {
+    target = -1;
+    P.forEach((o, i) => {
+      const r = o.el.getBoundingClientRect();
+      const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      if (inside && i !== acc) target = i;
+      o.el.classList.toggle('target', inside && i !== acc);
+    });
+  };
+  const up = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    shield.classList.remove('show');
+    P.forEach(o => o.el.classList.remove('target'));
+    if (target >= 0) swapSlots(state.order.indexOf(acc), state.order.indexOf(target));
+  };
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+}
+
+function setSolo(i) {
+  state.solo = i; save(); render();
+  if (i != null) setFocus(i);
+}
+
+// ---------- barra de cima ----------
+document.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => {
+  state.layout = b.dataset.layout; state.solo = null; save(); render();
+});
+function toggleBtn(id, key, after) {
+  const b = document.getElementById(id);
+  const paint = () => b.classList.toggle('on', !!state[key]);
+  b.onclick = () => { state[key] = !state[key]; save(); paint(); after && after(); };
+  paint();
+}
+toggleBtn('tAuto', 'autoZoom', () => P.forEach((_, i) => applyZoom(i)));
+toggleBtn('tCompact', 'compact', () => document.body.classList.toggle('compact', state.compact));
+toggleBtn('tAudio', 'soloAudio', applyAudio);
+document.body.classList.toggle('compact', state.compact);
+document.getElementById('tReset').onclick = resetSizes;
+const reloadAll = () => P.forEach(o => o.ready && o.wv.reload());
+document.getElementById('reloadAll').onclick = reloadAll;
+
+const cfg = document.getElementById('cfg'), linkEl = document.getElementById('link');
+document.getElementById('toggleCfg').onclick = () => { linkEl.value = state.url; cfg.classList.toggle('show'); };
+document.getElementById('saveLink').onclick = () => {
+  const u = normalize(linkEl.value); if (!u) return;
+  state.url = u; save(); cfg.classList.remove('show');
+  P.forEach(o => o.ready ? o.wv.loadURL(u) : (o.wv.src = u));
+};
+const help = document.getElementById('help');
+document.getElementById('toggleHelp').onclick = () => help.classList.toggle('show');
+help.onclick = () => help.classList.remove('show');
+
+// ---------- atalhos ----------
+function shortcut(cmd) {
+  if (cmd === 'ctrl-0') setSolo(null);
+  else if (cmd.startsWith('ctrl-')) { const i = +cmd.slice(5) - 1; setSolo(state.solo === i ? null : i); }
+  else if (cmd === 'reload') { const o = P[state.focus]; o && o.ready && o.wv.reload(); }
+  else if (cmd === 'reload-all') reloadAll();
+}
+HUB.onShortcut(shortcut);
+
+// ---------- versão e atualização ----------
+HUB.version().then(v => { if (v) document.getElementById('ver').textContent = 'v' + v; });
+function showUpdate(v) {
+  if (!v) return;
+  document.getElementById('updText').textContent = 'Nova versão v' + v + ' pronta';
+  document.getElementById('upd').classList.add('show');
+}
+HUB.onUpdateReady(showUpdate);
+HUB.updateStatus().then(showUpdate);
+document.getElementById('updBtn').onclick = () => HUB.restart();
+
+// ---------- início ----------
+P.forEach((o, i) => { o.el.classList.toggle('focus', i === state.focus); applyEco(i); });
+render();
+applyAudio();
+</script>
+</body>
+</html>
