@@ -39,9 +39,9 @@ O app procura a release mais nova deste repositório ao abrir e a cada 3 horas. 
 Para publicar uma atualização:
 
 1. Altere os arquivos em `app/hub/` e aumente o número em `app/hub/version.json` (ex.: `1.0.1`).
-2. Envie uma tag com o mesmo número: `git tag v1.0.1 && git push origin v1.0.1`.
+2. Envie para a branch `main`.
 
-O GitHub Actions (`.github/workflows/release.yml`) monta o app para Windows e cria a release sozinho. Em até 3 horas, todo mundo que usa o hub recebe a versão nova.
+O GitHub Actions (`.github/workflows/release.yml`) vê o número novo, monta o app para Windows e cria a release `v1.0.1` sozinho. Se o número não mudou, ele não publica nada. Em até 3 horas, todo mundo que usa o hub recebe a versão nova.
 
 ## Estrutura
 
