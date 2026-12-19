@@ -6,11 +6,13 @@ App para Windows que abre **4 contas do [Valor Idle](https://valoridle.com.br) e
 
 ## Como usar
 
-1. Baixe o **Hub-ValorIdle-App.zip** na [última versão](../../releases/latest).
-2. Extraia a pasta e abra **Hub ValorIdle.exe**. Não precisa instalar nada.
+1. **[⬇️ Baixar o Hub ValorIdle](https://github.com/massitacaio/hub-valoridle/releases/latest/download/Hub-ValorIdle-App.zip)** (Hub-ValorIdle-App.zip, ~146 MB).
+   Não baixe o "Source code (zip)" da página de releases: ele só tem o código, sem o app.
+2. Clique com o botão direito no zip → **Extrair tudo**. Abra a pasta e dê dois cliques em **Hub ValorIdle.exe**. Não precisa instalar nada.
 3. Faça login com uma conta diferente em cada painel.
 
 > O Windows pode mostrar um aviso azul na primeira vez (o app não tem assinatura digital). Clique em **Mais informações → Executar assim mesmo**.
+> Se o **Hub ValorIdle.exe** sumir depois de extrair, o antivírus pode ter removido: veja em Segurança do Windows → Proteção contra vírus e ameaças → Histórico de proteção.
 
 Requer Windows 10 ou 11 de 64 bits.
 
