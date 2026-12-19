@@ -60,5 +60,5 @@ jobs:
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" \
             --title "Hub ValorIdle $TAG" \
-            --notes "Baixe o **Hub-ValorIdle-App.zip**, extraia e abra o **Hub ValorIdle.exe** (Windows 10/11 64 bits). Quem já usa o hub recebe esta versão sozinho. Os arquivos main.js, index.html, preload.js e version.json são usados pela atualização automática." \
+            --notes "⬇️ Baixe o **Hub-ValorIdle-App.zip** abaixo (não o *Source code*), extraia e abra o **Hub ValorIdle.exe** (Windows 10/11 64 bits). Quem já usa o hub recebe esta versão sozinho. Os arquivos main.js, index.html, preload.js e version.json são usados pela atualização automática." \
             Hub-ValorIdle-App.zip app/hub/main.js app/hub/index.html app/hub/preload.js app/hub/version.json
